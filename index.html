@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Search & Rescue Drone Simulator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #f4efe3;
+      --pn: #fffdf7;
+      --tx: #1d2924;
+      --mu: #66716b;
+      --bd: #d8d0c2;
+      --ac: #b35c3e
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #111412;
+        --pn: #1b211e;
+        --tx: #eee9df;
+        --mu: #aaa69b;
+        --bd: #3b403b;
+        --ac: #d18b55
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #111412;
+      --pn: #1b211e;
+      --tx: #eee9df;
+      --mu: #aaa69b;
+      --bd: #3b403b;
+      --ac: #d18b55
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--tx);
+      font: 14px/1.5 "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif
+    }
+
+    .w {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px
+    }
+
+    h1 {
+      font-size: 19px;
+      margin: 0;
+      letter-spacing: -.01em
+    }
+
+    h2 {
+      font-size: 14px;
+      margin: 0 0 8px
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: baseline;
+      margin-bottom: 10px
+    }
+
+    .top p {
+      margin: 0;
+      color: var(--mu);
+      font-size: 12.5px;
+      max-width: 560px
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 12px
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 12px
+    }
+
+    @media(max-width:860px) {
+
+      .grid,
+      .two {
+        grid-template-columns: minmax(0, 1fr)
+      }
+    }
+
+    .pn {
+      background: var(--pn);
+      border: 1px solid var(--bd);
+      border-radius: 6px;
+      padding: 12px
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 5px;
+      background: #111512
+    }
+
+    .bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px
+    }
+
+    button,
+    select {
+      font: inherit;
+      padding: 6px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--bd);
+      background: var(--pn);
+      color: var(--tx);
+      cursor: pointer
+    }
+
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--ac);
+      outline-offset: 2px
+    }
+
+    button.p {
+      background: var(--ac);
+      color: #fff;
+      border-color: var(--ac);
+      font-weight: 600
+    }
+
+    button[aria-pressed=false] {
+      border-style: dashed;
+      color: var(--mu)
+    }
+
+    .st {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px
+    }
+
+    .st div {
+      background: var(--bg);
+      border-radius: 5px;
+      padding: 5px 8px
+    }
+
+    .st b {
+      display: block;
+      font: 600 14px "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif
+    }
+
+    .st span {
+      font-size: 11px;
+      color: var(--mu)
+    }
+
+    .sc {
+      overflow-x: auto
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 12.5px
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--bd);
+      white-space: nowrap
+    }
+
+    th {
+      color: var(--mu);
+      font-weight: 500
+    }
+
+    .b {
+      padding: 1px 8px;
+      border-radius: 9px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600
+    }
+
+    #lg {
+      height: 190px;
+      overflow: auto;
+      font: 12px/1.55 "Consolas", "Courier New", monospace;
+      color: var(--tx)
+    }
+
+    .lgd {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: 12px;
+      color: var(--mu);
+      margin-top: 8px
+    }
+
+    .lgd i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 5px
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--mu);
+      margin: 10px 0 0
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-left: auto;
+      padding: 6px 10px;
+      border: 1px solid var(--bd);
+      border-radius: 999px;
+      background: var(--pn);
+      color: var(--tx);
+      font: 600 12px/1 "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif;
+      cursor: pointer;
+    }
+
+    .theme-toggle .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ac);
+      flex: 0 0 auto;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--ac);
+    }
+
+    .section-tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 3px 6px;
+      border: 1px solid var(--bd);
+      border-radius: 3px;
+      color: var(--mu);
+      font: 600 9px/1 "Avenir Next", "Century Gothic", sans-serif;
+      letter-spacing: .08em;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="w">
+    <div class="top">
+      <div>
+        <h1>Search & rescue drone <span class="section-tag">FIELD OPERATIONS</span></h1>
+        <p>Disaster response field view. Autonomous survey, onboard detection, and live mission reporting.</p>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to night theme">
+        <span class="dot"></span><span id="themeLabel">Day</span>
+      </button>
+    </div>
+    <div class="grid">
+      <div class="pn"><canvas id="c" width="800" height="560" aria-label="Live disaster map"></canvas>
+        <div class="bar"><button class="p" id="go">▶ Start survey</button><button id="rs">Reset mission</button><button
+            id="nw">New scene</button>
+          <select id="sp" aria-label="Speed">
+            <option value="1">1× speed</option>
+            <option value="3" selected>3× speed</option>
+            <option value="6">6× speed</option>
+          </select>
+          <select id="vw" aria-label="Map view">
+            <option value="r">Map: daylight</option>
+            <option value="t">Map: thermal</option>
+          </select>
+          <button id="gp" aria-pressed="true">GPS active</button><button id="nt" aria-pressed="true">Link online</button>
+        </div>
+        <div class="lgd"><span><i style="background:#ff6a00"></i>Fire</span><span><i
+              style="background:#70a99a"></i>Flood</span><span><i
+              style="background:#d2a35c"></i>Landslide</span><span><i style="background:#c77dff"></i>Unstable
+            structure</span><span><i style="background:#ffe14a"></i>Power line</span><span><i
+              style="background:#b6f23a"></i>Chemical leak</span><span><i style="background:#b84b4b"></i>Critical
+            survivor</span></div>
+      </div>
+      <aside class="pn">
+        <h2>Flight status</h2>
+        <div class="st">
+          <div><span>Mission time</span><b id="t">00:00</b></div>
+          <div><span>Battery</span><b id="bat">100%</b></div>
+          <div><span>Coverage</span><b id="cov">0%</b></div>
+          <div><span>Distance</span><b id="ds">0 m</b></div>
+          <div><span>People found</span><b id="sv">0/10</b></div>
+          <div><span>Hazards</span><b id="hz">0/0</b></div>
+          <div><span>First found</span><b id="fs">–</b></div>
+          <div><span>Inference</span><b id="inf">– ms</b></div>
+          <div><span>Navigation</span><b id="nav">GPS+IMU</b></div>
+          <div><span>Pose error</span><b id="err">0.0 m</b></div>
+          <div><span>Data link</span><b id="link">ONLINE</b></div>
+          <div><span>Queued alerts</span><b id="pend">0</b></div>
+        </div>
+        <h2 id="cmt">Camera feed</h2><canvas id="cam" width="240" height="180"
+          aria-label="Drone camera feed with detections"></canvas>
+      </aside>
+    </div>
+    <div class="two">
+      <div class="pn">
+        <h2>Rescue queue</h2>
+        <div class="sc">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ID</th>
+                <th>Geo-tag</th>
+                <th>Priority</th>
+                <th>Conf.</th>
+                <th>Situation</th>
+                <th>Response team</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="q"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="pn">
+        <h2>Event log</h2>
+        <div id="lg" role="log"></div>
+      </div>
+    </div>
+    <p class="note">Field model: 1 px = 0.5 m, survey speed 15 m/s, sensor swath 62 m radius. Detection confidence,
+      hazard placement and the ground-team baseline (~1,000 m² per minute for a 4-person team) are estimated values, not
+      measured data. Try switching GPS off (pose drift is corrected by SLAM loop closure) or taking the data link offline (alerts
+      are stored on the drone and synced when the link returns).</p>
+  </div>
+  <script>
+    const W = 800, H = 560, S = .5, R = 62, SP = 30, BASE = { x: 40, y: 520 }, $ = id => document.getElementById(id);
+    const NAME = { flood: 'Floodwater', fire: 'Active fire and smoke', land: 'Landslide zone', unst: 'Unstable structure', power: 'Exposed power line', chem: 'Chemical leak' };
+    const COL = { fire: '#ff6a00', flood: '#70a99a', land: '#d2a35c', unst: '#c77dff', power: '#ffe14a', chem: '#b6f23a' };
+    const WT = { fire: 40, chem: 40, unst: 35, land: 35, flood: 30, power: 30 }, AV = ['fire', 'power', 'chem'];
+    const cv = $('c'), g = cv.getContext('2d'), cg = $('cam').getContext('2d');
+    const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c };
+    const wr = mk(), wt = mk(), fog = mk(), fg = fog.getContext('2d');
+    let sc = 7, seed, hz, bl, sv, HG, st, d, e, logs, route, sel, PW;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const fmt = t => String(t / 60 | 0).padStart(2, '0') + ':' + String(t % 60 | 0).padStart(2, '0');
+    const geo = (x, y) => [(30.3165 + (BASE.y - y) * S / 111000).toFixed(5), (78.0322 + (x - BASE.x) * S / 96000).toFixed(5)];
+    const lvl = p => p >= 65 ? ['CRITICAL', '#b84b4b'] : p >= 45 ? ['HIGH', '#b47732'] : ['MEDIUM', '#527d91'];
+    function label(t, x, y, c, x_ = g) { x_.font = '600 11px "Trebuchet MS","Segoe UI",Arial,sans-serif'; x_.lineWidth = 3; x_.strokeStyle = 'rgba(0,0,0,.8)'; x_.strokeText(t, x, y); x_.fillStyle = c; x_.fillText(t, x, y) }
+    function gen() {
+      hz = []; bl = []; sv = [];
+      for (let i = 0; i < 6; i++)for (let j = 0; j < 4; j++) { if (rnd() < .35) continue; const w = 34 + rnd() * 30 | 0, h = 26 + rnd() * 24 | 0; bl.push({ x: 70 + i * 120 + rnd() * (100 - w), y: 30 + j * 115 + rnd() * (90 - h), w, h, bad: 0 }) }
+      const cx = b => b.x + b.w / 2, cy = b => b.y + b.h / 2, n = bl.length;
+      [bl[1], bl[n - 4]].forEach((b, i) => { b.bad = 1; hz.push({ t: 'unst', x: cx(b), y: cy(b), r: 30, g: 'u' + i }) });
+      for (let x = 400; x <= 790; x += 28)hz.push({ t: 'flood', x, y: 310 + 45 * Math.sin(x / 90 + sc), r: 36, g: 'fl' });
+      [[bl[4], 30], [bl[n - 2], 24]].forEach(([b, r], i) => hz.push({ t: 'fire', x: cx(b), y: cy(b), r, g: 'f' + i }));
+      hz.push({ t: 'land', x: 150, y: 130, r: 58, g: 'ls' }, { t: 'chem', x: 660, y: 110, r: 32, g: 'ch' });
+      for (let k = 0; k <= 8; k++)hz.push({ t: 'power', x: 300 + k * 27, y: 70 + k * 3.5, r: 10, g: 'pw' });
+      HG = new Set(hz.map(h => h.g)).size;
+      const fl = hz.filter(h => h.t === 'flood'), ls = hz.find(h => h.t === 'land'), fr = hz.find(h => h.t === 'fire'), ub = bl.find(b => b.bad);
+      const add = (x, y, occ, ctx, act) => sv.push({ id: sv.length + 1, x: Math.max(20, Math.min(780, x)), y: Math.max(20, Math.min(500, y)), occ, ctx, act, det: 0 });
+      [1, 5, 10].forEach(i => add(fl[i].x + (rnd() - .5) * 30, fl[i].y + (rnd() - .5) * 30, .1, 'Stranded in floodwater', 'Swift-water boat team'));
+      for (let i = 0; i < 2; i++) { const a = rnd() * 6.28; add(ls.x + Math.cos(a) * ls.r * .5, ls.y + Math.sin(a) * ls.r * .5, .55, 'Buried near landslide debris', 'Heavy rescue team + K9') }
+      add(cx(ub) + (rnd() - .5) * 16, cy(ub), .5, 'Trapped in collapsed structure', 'Heavy rescue team');
+      add(fr.x + fr.r + 14, fr.y, .05, 'Close to active fire', 'Fire escort + extraction');
+      for (let i = 0; i < 3; i++)add(60 + rnd() * 720, 40 + rnd() * 440, .05, 'On open ground', 'Ground team + medic');
+      const fires = hz.filter(h => h.t === 'fire');
+      sv.forEach(s => {
+        const fd = Math.min(...fires.map(h => Math.hypot(s.x - h.x, s.y - h.y))); s.sm = fd < 100 ? .25 : 0;
+        s.th = Math.max(0, .93 - s.occ * .5) * (.92 + rnd() * .08); s.rg = Math.max(0, .85 - s.occ - s.sm) * (.9 + rnd() * .1); s.f = 1 - (1 - s.th) * (1 - s.rg)
+      });
+    }
+    function init() {
+      seed = sc * 7919 + 13; gen(); d = { x: BASE.x, y: BASE.y, a: -Math.PI / 2 }; e = { x: 0, y: 0 }; logs = []; route = null; sel = null;
+      const wp = [];[460, 360, 260, 160, 60].forEach((y, i) => { const a = i % 2 ? [770, 50] : [50, 770]; wp.push({ x: a[0], y }, { x: a[1], y }) }); wp.push({ x: BASE.x, y: BASE.y });
+      st = { t: 0, run: 0, done: 0, started: 0, bat: 100, i: 0, dist: 0, gps: 1, net: 1, pend: 0, first: null, lc: 0, cov: new Uint8Array(1120), covn: 0, hdet: new Set(), hr: [], trail: [[d.x, d.y]], thermal: $('vw').value === 't', speed: +$('sp').value, wp };
+      fg.globalCompositeOperation = 'source-over'; fg.fillStyle = 'rgba(6,10,16,.95)'; fg.fillRect(0, 0, W, H);
+      sense(0); setBtns(); L('Scenario #' + sc + ' loaded: ' + sv.length + ' survivors and ' + HG + ' hazard zones, all unknown to the drone.'); ui();
+    }
+    function setBtns() {
+      $('go').textContent = st.run ? '⏸ Pause' : st.done ? '↻ Fly again' : '▶ Start survey';
+      $('gp').textContent = st.gps ? 'GPS active' : 'GPS denied'; $('gp').setAttribute('aria-pressed', st.gps); $('nt').textContent = st.net ? 'Link online' : 'Link offline'; $('nt').setAttribute('aria-pressed', st.net)
+    }
+    function L(t) { logs.unshift('[' + fmt(st.t || 0) + '] ' + t); if (logs.length > 80) logs.pop() }
+    function raise(txt) { if (st.net) return txt + ' · sent'; st.pend++; return txt + ' · queued offline' }
+    function sense(dt) {
+      for (let gx = Math.max(0, (d.x - R) / 20 | 0); gx <= Math.min(39, (d.x + R) / 20 | 0); gx++)for (let gy = Math.max(0, (d.y - R) / 20 | 0); gy <= Math.min(27, (d.y + R) / 20 | 0); gy++) {
+        const i = gy * 40 + gx; if (!st.cov[i] && Math.hypot(gx * 20 + 10 - d.x, gy * 20 + 10 - d.y) < R) { st.cov[i] = 1; st.covn++ }
+      }
+      fg.globalCompositeOperation = 'destination-out'; fg.beginPath(); fg.arc(d.x, d.y, R, 0, 7); fg.fill(); if (!dt) return;
+      for (const s of sv) {
+        if (s.det) continue;
+        if (Math.hypot(s.x - d.x, s.y - d.y) < R * .9) {
+          s.seen = (s.seen || 0) + dt; if (s.seen > .5) {
+            s.det = 1; s.g = geo(s.x + e.x, s.y + e.y); if (st.first === null) st.first = st.t;
+            L(raise('SURVIVOR S' + s.id + ' · thermal ' + (s.th * 100 | 0) + '% + RGB ' + (s.rg * 100 | 0) + '% = fused ' + (s.f * 100 | 0) + '% · ' + s.g.join(', '))); if (sel) pick(sel, 1)
+          }
+        } else s.seen = 0
+      }
+      for (const h of hz) {
+        if (st.hdet.has(h.g) || Math.hypot(h.x - d.x, h.y - d.y) > R + h.r * .6) continue;
+        st.hdet.add(h.g); st.hr.push(h); L(raise('HAZARD ' + NAME[h.t] + ' · ' + geo(h.x, h.y).join(', '))); if (sel) pick(sel, 1)
+      }
+    }
+    function step(dt) {
+      if (!st.run || st.done) return; st.t += dt; const tg = st.wp[st.i];
+      const dx = tg.x - d.x, dy = tg.y - d.y, Ld = Math.hypot(dx, dy);
+      if (Ld < 8) { st.i++; if (st.i >= st.wp.length) { finish(); return } }
+      let vx = dx / (Ld || 1), vy = dy / (Ld || 1);
+      for (const h of hz) {
+        if (!AV.includes(h.t)) continue; const ex = d.x - h.x, ey = d.y - h.y, q = Math.hypot(ex, ey), lim = h.r + 26;
+        if (q < lim) { const k = (lim - q) / lim * 2.4; vx += ex / q * k - ey / q * k * .8; vy += ey / q * k + ex / q * k * .8; if (!st['a' + h.g]) { st['a' + h.g] = 1; L('Obstacle avoidance: rerouting around ' + NAME[h.t].toLowerCase()) } }
+      }
+      const m = Math.hypot(vx, vy) || 1; d.x = Math.max(10, Math.min(790, d.x + vx / m * SP * dt)); d.y = Math.max(10, Math.min(550, d.y + vy / m * SP * dt)); d.a = Math.atan2(vy, vx);
+      st.bat -= dt * .28; st.dist += SP * dt * S; const tr = st.trail[st.trail.length - 1]; if (Math.hypot(d.x - tr[0], d.y - tr[1]) > 8) st.trail.push([d.x, d.y]);
+      if (!st.gps) {
+        e.x += dt * (1.5 + (Math.random() - .5) * 6); e.y += dt * (1 + (Math.random() - .5) * 6); st.lc += dt;
+        if (st.lc > 12) { st.lc = 0; e.x *= .2; e.y *= .2; L('SLAM loop closure: pose drift corrected') }
+      }
+      sense(dt);
+    }
+    function finish() {
+      st.done = 1; st.run = 0; const f = sv.filter(s => s.det).length, miss = sv.length - f;
+      L('MISSION COMPLETE in ' + fmt(st.t) + ': ' + f + '/' + sv.length + ' survivors, ' + st.hdet.size + '/' + HG + ' hazard zones mapped. Ground-team baseline for this area (assumed): ~110 min.');
+      if (miss) L(miss + ' survivor(s) unconfirmed, recommend second pass at lower altitude.');
+      if (st.pend) { L('Landed on base Wi-Fi: ' + st.pend + ' queued alerts synced.'); st.pend = 0 } setBtns()
+    }
+    function pri(s) { let m = 0; for (const h of hz) if (st.hdet.has(h.g) && Math.hypot(s.x - h.x, s.y - h.y) < h.r + 40) m = Math.max(m, WT[h.t]); return Math.min(99, 20 + s.occ * 40 + m * .9) | 0 }
+    function dj(gx, gy) {
+      const N = 1120, w = new Float32Array(N), c = new Float32Array(N).fill(1e9), p = new Int16Array(N).fill(-1), dn = new Uint8Array(N);
+      for (let i = 0; i < N; i++) {
+        const x = i % 40 * 20 + 10, y = (i / 40 | 0) * 20 + 10; let v = 1;
+        for (const b of bl) if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) v += b.bad ? 40 : 3;
+        for (const h of hz) if (st.hdet.has(h.g) && Math.hypot(x - h.x, y - h.y) < h.r + 14) { v += h.t === 'flood' ? 12 : 25; break } w[i] = v
+      }
+      const s = 26 * 40 + 2, t = gy * 40 + gx; c[s] = 0;
+      for (; ;) {
+        let u = -1, m = 1e9; for (let i = 0; i < N; i++)if (!dn[i] && c[i] < m) { m = c[i]; u = i } if (u < 0 || u === t) break; dn[u] = 1;
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = u % 40 + a, y = (u / 40 | 0) + b; if (x < 0 || y < 0 || x > 39 || y > 27) continue; const v = y * 40 + x; if (c[u] + w[v] < c[v]) { c[v] = c[u] + w[v]; p[v] = u } }
+      }
+      const pts = []; let u = t, k = 0; while (u >= 0) { pts.push([u % 40 * 20 + 10, (u / 40 | 0) * 20 + 10]); if (w[u] >= 13) k++; u = p[u] }
+      return { pts: pts.reverse(), len: pts.length * 20 * S, hz: k }
+    }
+    function pick(id, re) {
+      const s = sv.find(v => v.id === id); sel = id; route = dj(s.x / 20 | 0, s.y / 20 | 0);
+      L(re ? 'Route to S' + id + ' recomputed with new hazards: ' + (route.len | 0) + ' m' : 'Safest access route to S' + id + ': ' + (route.len | 0) + ' m, ' + route.hz + ' hazard-cell crossing(s)')
+    }
+    function paint(x, th) {
+      const C = (a, b, r, f) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = f; x.fill() };
+      x.fillStyle = th ? '#150c28' : '#56653f'; x.fillRect(0, 0, W, H); x.strokeStyle = th ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.1)'; x.lineWidth = 1;
+      for (let i = 0; i < W; i += 40) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke() } for (let i = 0; i < H; i += 40) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke() }
+      for (const b of bl) {
+        x.fillStyle = b.bad ? (th ? '#7a4fb5' : '#5e4b3c') : (th ? '#3a2766' : '#a39a8f'); x.fillRect(b.x, b.y, b.w, b.h);
+        if (b.bad) { x.fillStyle = th ? '#a577e0' : '#3e3026'; for (let k = 0; k < 5; k++)x.fillRect(b.x + k * b.w / 5, b.y + (k % 2) * b.h / 2, b.w / 6, b.h / 3) }
+      }
+      for (const h of hz) {
+        const t = h.t;
+        if (t === 'flood') C(h.x, h.y, h.r, th ? '#241a6b' : 'rgba(47,111,181,.85)');
+        else if (t === 'fire') { if (th) { C(h.x, h.y, h.r * 1.5, 'rgba(255,120,0,.45)'); C(h.x, h.y, h.r * .8, '#fff3a0') } else { C(h.x, h.y, h.r * 1.9, 'rgba(40,40,40,.55)'); C(h.x, h.y, h.r, '#ff6a00'); C(h.x, h.y, h.r * .5, '#ffd23f') } }
+        else if (t === 'land') { C(h.x, h.y, h.r, th ? '#3b2b78' : '#7d5c3c'); C(h.x, h.y, h.r * .55, th ? '#2c2060' : '#5a4029') }
+        else if (t === 'chem') C(h.x, h.y, h.r, th ? 'rgba(40,200,120,.55)' : 'rgba(190,230,60,.55)');
+        else if (t === 'power') C(h.x, h.y, 4, th ? '#ff9' : '#222')
+      }
+      x.strokeStyle = th ? '#ffe066' : '#222'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(PW[0].x, PW[0].y); x.lineTo(PW[1].x, PW[1].y); x.stroke();
+    }
+    function draw() {
+      PW = [hz.find(h => h.t === 'power'), hz.filter(h => h.t === 'power').pop()]; paint(wr.getContext('2d'), 0); paint(wt.getContext('2d'), 1);
+      g.drawImage(st.thermal ? wt : wr, 0, 0); g.drawImage(fog, 0, 0);
+      g.fillStyle = '#78b89b'; g.fillRect(BASE.x - 9, BASE.y - 9, 18, 18); label('BASE', BASE.x + 14, BASE.y + 4, '#78b89b');
+      g.strokeStyle = 'rgba(90,200,250,.6)'; g.lineWidth = 1.5; g.beginPath(); st.trail.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+      if (route) { g.setLineDash([7, 5]); g.strokeStyle = '#78b89b'; g.lineWidth = 3; g.beginPath(); route.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]) }
+      for (const h of st.hr) { g.setLineDash([4, 4]); g.strokeStyle = COL[h.t]; g.lineWidth = 1.5; g.beginPath(); g.arc(h.x, h.y, h.r + 5, 0, 7); g.stroke(); g.setLineDash([]); label('⚠ ' + NAME[h.t], h.x - h.r, h.y - h.r - 8, COL[h.t]) }
+      for (const s of sv) if (s.det) { const c = lvl(pri(s))[1]; g.strokeStyle = sel === s.id ? '#78b89b' : c; g.lineWidth = 2.5; g.beginPath(); g.arc(s.x, s.y, 10 + 2 * Math.sin(st.t * 5 + s.id), 0, 7); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(s.x, s.y, 3.5, 0, 7); g.fill(); label('S' + s.id, s.x + 13, s.y - 8, '#fff') }
+      if (!st.gps) { g.setLineDash([3, 3]); g.strokeStyle = '#ffa94d'; g.lineWidth = 1.5; g.beginPath(); g.arc(d.x + e.x, d.y + e.y, 9, 0, 7); g.stroke(); g.setLineDash([]); label('SLAM est.', d.x + e.x + 12, d.y + e.y + 4, '#ffa94d') }
+      g.setLineDash([5, 5]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); g.arc(d.x, d.y, R, 0, 7); g.stroke(); g.setLineDash([]);
+      g.save(); g.translate(d.x, d.y); g.rotate(d.a + Math.PI / 2); g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 5); g.lineTo(-8, 9); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#2f6f62'; g.lineWidth = 2; g.stroke(); g.restore();
+      if (!st.started) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(230, 240, 340, 70); label('Press “Start survey” to launch the survey', 262, 280, '#fff') }
+      cam();
+    }
+    function cam() {
+      const th = !st.thermal, src = th ? wt : wr, k = 1.6, ox = d.x - 75, oy = d.y - 56; $('cmt').textContent = 'Camera feed: ' + (th ? 'thermal' : 'RGB');
+      cg.fillStyle = '#000'; cg.fillRect(0, 0, 240, 180); cg.drawImage(src, ox, oy, 150, 112.5, 0, 0, 240, 180);
+      const seen = new Set();
+      for (const h of hz) {
+        const x = (h.x - ox) * k, y = (h.y - oy) * k, r = h.r * k; if (Math.hypot(h.x - d.x, h.y - d.y) > R + h.r || seen.has(h.g) || h.t === 'power') continue; seen.add(h.g);
+        cg.strokeStyle = COL[h.t]; cg.lineWidth = 1.5; cg.strokeRect(x - r, y - r, 2 * r, 2 * r); label(NAME[h.t], Math.max(3, Math.min(150, x - r + 3)), Math.max(22, Math.min(170, y - r + 12)), COL[h.t], cg)
+      }
+      for (const s of sv) {
+        const x = (s.x - ox) * k, y = (s.y - oy) * k; if (x < 10 || y < 10 || x > 230 || y > 170 || Math.hypot(s.x - d.x, s.y - d.y) > R + 10) continue;
+        const vis = Math.max(.15, th ? 1 - s.occ * .7 : 1 - s.occ - s.sm), col = s.f > .8 ? '#78b89b' : '#ffd23f';
+        cg.fillStyle = th ? 'rgba(255,210,70,' + (.35 + vis * .6) + ')' : 'rgba(255,120,30,' + vis + ')'; cg.beginPath(); cg.arc(x, y, th ? 7 : 4, 0, 7); cg.fill();
+        cg.strokeStyle = col; cg.lineWidth = 1.5; cg.strokeRect(x - 12, y - 12, 24, 24); label('PERSON ' + (s.f * 100 | 0) + '%', x - 12, y - 15, col, cg)
+      }
+      label('RGB+THERMAL FUSION · edge NPU', 4, 12, '#fff', cg)
+    }
+    function ui() {
+      const q = (i, v) => $(i).textContent = v, f = sv.filter(s => s.det);
+      q('t', fmt(st.t)); q('bat', Math.max(0, st.bat).toFixed(0) + '%'); q('cov', (st.covn / 11.2).toFixed(0) + '%'); q('ds', (st.dist | 0) + ' m'); q('sv', f.length + '/' + sv.length); q('hz', st.hdet.size + '/' + HG);
+      q('fs', st.first === null ? '–' : fmt(st.first)); q('inf', (18 + Math.random() * 10).toFixed(0) + ' ms'); q('nav', st.gps ? 'GPS+IMU' : 'SLAM+IMU'); q('err', (Math.hypot(e.x, e.y) * S).toFixed(1) + ' m'); q('link', st.net ? 'ONLINE' : 'OFFLINE'); q('pend', st.pend);
+      $('q').innerHTML = f.map(s => ({ s, p: pri(s) })).sort((a, b) => b.p - a.p).map((o, i) => { const l = lvl(o.p); return `<tr><td>${i + 1}</td><td>S${o.s.id}</td><td>${o.s.g[0]}, ${o.s.g[1]}</td><td><span class="b" style="background:${l[1]}">${l[0]}</span></td><td>${o.s.f * 100 | 0}%</td><td>${o.s.ctx}</td><td>${o.s.act}</td><td><button onclick="pick(${o.s.id})">Route</button></td></tr>` }).join('') || '<tr><td colspan="8">No detections yet</td></tr>';
+      $('lg').innerHTML = logs.map(x => '<div>' + x + '</div>').join('')
+    }
+    $('go').onclick = () => { if (st.done) init(); st.run = !st.run; if (st.run && !st.started) { st.started = 1; L('Survey started. Onboard detection active.') } setBtns() };
+    $('rs').onclick = init; $('nw').onclick = () => { sc++; init() }; $('sp').onchange = () => st.speed = +$('sp').value; $('vw').onchange = () => st.thermal = $('vw').value === 't';
+    $('gp').onclick = () => { st.gps = st.gps ? 0 : 1; if (st.gps) e = { x: 0, y: 0 }; L(st.gps ? 'GPS lock regained.' : 'GPS unavailable. Switching to visual-inertial SLAM.'); setBtns() };
+    $('nt').onclick = () => { st.net = st.net ? 0 : 1; L(st.net ? 'Link restored' + (st.pend ? ': ' + st.pend + ' queued alerts synced.' : '.') : 'Link offline. Drone continues; alerts stored locally.'); if (st.net) st.pend = 0; setBtns() };
+
+    const themeToggle = $('themeToggle'), themeLabel = $('themeLabel');
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const night = theme === 'dark';
+      themeLabel.textContent = night ? 'Night' : 'Day';
+      themeToggle.setAttribute('aria-label', night ? 'Switch to day theme' : 'Switch to night theme');
+      themeToggle.title = night ? 'Switch to day theme' : 'Switch to night theme';
+    }
+    applyTheme(localStorage.getItem('sar-theme') === 'dark' ? 'dark' : 'light');
+    themeToggle.onclick = () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('sar-theme', next);
+      applyTheme(next);
+    };
+
+    let last = performance.now();
+    function loop(n) { const dt = Math.min(.05, (n - last) / 1000); last = n; for (let i = 0; i < st.speed; i++)step(dt); draw(); requestAnimationFrame(loop) }
+    init(); setInterval(ui, 250); requestAnimationFrame(loop);
+  </script>
+</body>
+
+</html>
